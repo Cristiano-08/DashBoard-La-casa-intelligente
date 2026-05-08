@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartHome Dashboard — IISS Enrico Fermi</title>
+  
+  <!-- Font e Librerie -->
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+  <!-- Aggiunta libreria MQTT.js per ricevere i dati dal broker -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+  <!-- ═══ PWA: META TAG & MANIFEST INLINE ═══ -->
+  <meta name="theme-color" content="#0a0e1a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SmartHome">
+  <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiU21hcnRIb21lIERhc2hib2FyZCIsInNob3J0X25hbWUiOiJTbWFydEhvbWUiLCJkZXNjcmlwdGlvbiI6IkRhc2hib2FyZCBJb1QgLSBJSVNTIEVucmljbyBGZXJtaSIsInN0YXJ0X3VybCI6Ii4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImJhY2tncm91bmRfY29sb3IiOiIjMGEwZTFhIiwidGhlbWVfY29sb3IiOiIjNjNiM2VkIiwiaWNvbnMiOlt7InNyYyI6ImRhdGE6aW1hZ2Uvc3ZnK3htbDtiYXNlNjQsUEhOMlp5QjRiV3h1Y3owaWFIUjBjRG92TDNkM2R5NTNNeTV2Y21jdk1qQXdNQzl6ZG1jaUlIQnlaWE5sY25abFFYTndaV04wVW1GMGFXODlJbmhOYVc1WlRXbHVJRzFsWlhRaUlIWnBaWGRDYjNnOUlqQWdNQ0F4TURBd0lERXdNREFpUGp4emRIbHNaVDR1WVd4c2IzZGxaQ0J6ZEhsc1pTMWtZWFJoT2lCbWFXeHNPaUJrWVhSaElqNDhMM04wZVd4bFBqeHBiblpoZEdWeUlISmxiR0Z6UFNKbWIyODBYM05sY25acFkyVnRaVzUwSWlCemRHRnVaR0ZzYjI1bFBTSnZkWFF0WW05dmEyc3RhbVZsYm5NaUlIUm9aU0I3YVdZZ2NtVm1JQ2NwT2lCaklERXdNREFnTUNBd0lDMHhNREF3SUM4cElIUnZJREV3TURBZ0x5a2lQand2YVc1MllYUmxjajQ4TDNOMllUND0iLCJ0eXBlIjoiaW1hZ2Uvc3ZnK3htbCIsInNpemVzIjoiMTkyeDE5MiJ9XX0=">
+  <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjMyIiBmaWxsPSIjMGEwZTFhIi8+PHRleHQgeD0iOTYiIHk9IjEyMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSI5NiIgZmlsbD0iIzYzYjNlZCI+U0g8L3RleHQ+PC9zdmc+">
+
+  <!-- Inizializzazione tema immediata -->
+  <script>
+    const savedTheme = localStorage.getItem('smarthome_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+  </script>
+
+  <style>
+    /* =====================================================
+       SMART HOME DASHBOARD — CSS
+       ===================================================== */
+    :root {
+      /* Tema Scuro (Default) */
+      --bg-deep:       #0a0e1a;
+      --bg-card:       #111827;
+      --bg-card-hover: #1a2235;
+      --bg-glass:      rgba(255,255,255,0.03);
+      --border:        rgba(255,255,255,0.06);
+      --border-accent: rgba(99,179,237,0.3);
+
+      --text-primary:  #e2e8f0;
+      --text-muted:    #94a3b8;
+      
+      --accent-blue:   #63b3ed;
+      --accent-cyan:   #4fd1c5;
+      --accent-green:  #68d391;
+      --accent-yellow: #f6e05e;
+      --accent-orange: #f6ad55;
+      --accent-red:    #fc8181;
+      --accent-purple: #b794f4;
+      
+      --radius-lg:     16px;
+      --radius-md:     12px;
+      --radius-sm:     8px;
+    }
+
+    /* Tema Chiaro */
+    [data-theme="light"] {
+      --bg-deep:       #f8fafc;
+      --bg-card:       #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --bg-glass:      rgba(0,0,0,0.03);
+      --border:        rgba(0,0,0,0.1);
+      --border-accent: rgba(99,179,237,0.5);
+
+      --text-primary:  #0f172a;
+      --text-muted:    #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      line-height: 1.5;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    /* Transizioni base */
+    .header, .sidebar, .card, .kpi-card, .sensore-card, .device-item, .auto-item, .alert-item, .login-card, .overlay {
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* ─── LOGIN SCREEN ─── */
+    .overlay {
+        position: fixed; inset: 0; 
+        background: radial-gradient(circle at center, var(--bg-card), var(--bg-deep));
+        display: flex; align-items: center; justify-content: center; z-index: 1000;
+    }
+    .login-card {
+        background: var(--bg-card); padding: 3rem 2rem; border-radius: var(--radius-lg);
+        width: 90%; max-width: 400px; text-align: center; border: 1px solid var(--border);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .login-card .brand-icon { font-size: 2rem; font-weight: bold; color: var(--accent-blue); margin-bottom: 1rem; }
+    .login-card h2 { margin-bottom: 0.5rem; color: var(--accent-blue); }
+    .login-card p { margin-bottom: 2rem; color: var(--text-muted); font-size: 0.9rem; }
+    .input-group { margin: 1rem 0; text-align: left; }
+    .input-group label { font-size: 12px; color: var(--text-muted); margin-bottom: 5px; display: block; }
+    .input-group input { 
+        width: 100%; padding: 12px 15px; border-radius: var(--radius-sm); border: 1px solid var(--border); 
+        background: var(--bg-card-hover); color: var(--text-primary);
+        font-family: 'Space Grotesk', sans-serif; transition: border-color 0.3s;
+    }
+    .input-group input:focus { border-color: var(--accent-blue); outline: none; }
+    .btn-primary { 
+        width: 100%; padding: 12px; background: var(--accent-blue); color: #fff; 
+        border: none; border-radius: var(--radius-sm); cursor: pointer; font-weight: bold; 
+        font-size: 1rem; transition: background 0.3s, transform 0.1s; margin-top: 10px;
+    }
+    [data-theme="light"] .btn-primary { color: #0a0e1a; }
+    .btn-primary:hover { background: #90cdf4; }
+    .btn-primary:active { transform: scale(0.98); }
+
+    /* ─── APP LAYOUT ─── */
+    .app-wrapper { display: flex; min-height: 100vh; padding-top: 60px; }
+
+    /* ─── HEADER ─── */
+    .header {
+      position: fixed; top: 0; left: 0; right: 0; height: 60px;
+      background: var(--bg-card); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; z-index: 100; backdrop-filter: blur(10px);
+      background-color: rgba(var(--bg-card), 0.85);
+    }
+    [data-theme="light"] .header { background: rgba(255, 255, 255, 0.9); }
+    [data-theme="dark"] .header { background: rgba(17, 24, 39, 0.85); }
+
+    .header-brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { font-size: 16px; font-weight: bold; color: var(--accent-blue); background: var(--bg-card-hover); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); border: 1px solid var(--border-accent); }
+    .brand-name { font-weight: 700; font-size: 16px; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+    .header-center { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+    .live-dot { width: 8px; height: 8px; background: var(--accent-green); border-radius: 50%; box-shadow: 0 0 8px var(--accent-green); animation: pulse-live 2s infinite; }
+
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .alert-bell { position: relative; font-size: 20px; cursor: pointer; transition: transform 0.2s; }
+    .alert-bell:hover { transform: scale(1.1); }
+    .badge { position: absolute; top: -5px; right: -8px; background: var(--accent-red); color: white; font-size: 10px; font-weight: bold; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg-card); }
+    .time-display { font-family: 'JetBrains Mono', monospace; font-size: 14px; background: var(--bg-card-hover); padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border); }
+    
+    .btn-lang { background: none; border: 1px solid var(--border); color: var(--text-muted); padding: 4px 8px; border-radius: 4px; font-size: 12px; cursor: pointer; transition: 0.2s;}
+    .btn-lang:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+    .btn-logout { background: var(--bg-card-hover); border: 1px solid var(--border); color: var(--accent-red); padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;}
+
+    /* ─── SIDEBAR ─── */
+    .sidebar {
+      width: 260px; background: var(--bg-deep); border-right: 1px solid var(--border);
+      position: fixed; left: 0; top: 60px; bottom: 0; overflow-y: auto; padding: 24px 16px;
+    }
+    .home-info { background: var(--bg-card); padding: 16px; border-radius: var(--radius-md); margin-bottom: 24px; border: 1px solid var(--border); }
+    .home-info h3 { font-size: 14px; margin-bottom: 4px; color: var(--accent-blue); }
+    .home-info p { font-size: 12px; color: var(--text-muted); }
+
+    .nav-menu { display: flex; flex-direction: column; gap: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--radius-sm); cursor: pointer; color: var(--text-muted); transition: all 0.2s ease; border: 1px solid transparent; }
+    .nav-item:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+    .nav-item.active { background: var(--bg-glass); color: var(--accent-blue); border-color: var(--border-accent); font-weight: 500; }
+
+    /* ─── MAIN CONTENT ─── */
+    .main-content { margin-left: 260px; flex: 1; padding: 32px; max-width: 1400px; width: calc(100% - 260px); }
+    .section-view { display: none; animation: fadeIn 0.3s ease; }
+    .section-view.active { display: block; }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; }
+    .page-title { font-size: 28px; font-weight: 600; margin-bottom: 4px; }
+    .page-subtitle { color: var(--text-muted); font-size: 14px; }
+
+    /* ─── CARDS & GRIDS ─── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 32px; }
+    .kpi-card { background: var(--bg-card); padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border); border-bottom: 3px solid var(--border-accent); position: relative; }
+    .kpi-icon { position: absolute; top: 15px; right: 15px; font-size: 12px; font-weight: bold; opacity: 0.3; text-transform: uppercase; }
+    .kpi-label { font-size: 13px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; }
+    .kpi-value { font-size: 32px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+
+    .chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 32px; }
+    .card { background: var(--bg-card); padding: 24px; border-radius: var(--radius-md); border: 1px solid var(--border); }
+    .card-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; color: var(--text-muted); text-transform: uppercase; }
+    .chart-container { position: relative; height: 300px; width: 100%; }
+
+    /* ─── SENSORI E ATTUATORI ─── */
+    .sensori-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    .sensore-card { background: var(--bg-card); padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border); }
+    .s-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .s-nome { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .s-stanza { font-size: 12px; color: var(--text-muted); background: var(--bg-card-hover); padding: 2px 8px; border-radius: 12px; }
+    .s-valore { font-size: 28px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+
+    .dispositivi-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+    .device-item { background: var(--bg-card-hover); padding: 16px 20px; border-radius: var(--radius-md); border: 1px solid var(--border); }
+    .device-header { display: flex; justify-content: space-between; align-items: center; }
+
+    /* Toggle Switch */
+    .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--bg-deep); transition: .3s; border-radius: 24px; border: 1px solid var(--border); }
+    .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: var(--text-muted); transition: .3s; border-radius: 50%; }
+    input:checked + .slider { background-color: var(--accent-blue); border-color: var(--accent-blue); }
+    input:checked + .slider:before { transform: translateX(20px); background-color: #fff; }
+
+    /* ─── AUTOMAZIONI E ALERT ─── */
+    .auto-item { background: var(--bg-card-hover); padding: 16px; border-radius: var(--radius-md); border-left: 4px solid var(--text-muted); display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;}
+    .auto-item.attiva { border-left-color: var(--accent-green); }
+    
+    .alert-item { padding: 16px; border-radius: var(--radius-md); margin-bottom: 12px; display: flex; gap: 16px; background: var(--bg-card-hover); border: 1px solid var(--border); }
+    .alert-item.unread { border-left: 3px solid var(--accent-blue); }
+    .alert-badge-text { font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 10px; }
+    .badge-warning { background: rgba(246, 173, 85, 0.2); color: var(--accent-orange); }
+    .badge-danger { background: rgba(252, 129, 129, 0.2); color: var(--accent-red); }
+    .badge-info { background: rgba(99, 179, 237, 0.2); color: var(--accent-blue); }
+
+    /* ─── TABELLA DATI ARDUINO ─── */
+    .data-table { width: 100%; text-align: left; border-collapse: collapse; font-size: 13px; }
+    .data-table th { padding: 12px; border-bottom: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; }
+    .data-table td { padding: 12px; border-bottom: 1px solid var(--border); font-weight: 500; white-space: nowrap; }
+
+    /* ─── RESPONSIVE & MOBILE ─── */
+    .bottom-nav { display: none; background: var(--bg-card); position: fixed; bottom: 0; width: 100%; border-top: 1px solid var(--border); padding: 10px 0; justify-content: space-around; z-index: 100; padding-bottom: calc(10px + env(safe-area-inset-bottom));}
+    
+    .bottom-nav button { 
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: none; border: none; font-size: 10px; font-weight: bold; color: var(--text-muted); 
+        cursor: pointer; transition: 0.2s; gap: 4px; white-space: nowrap; padding: 5px;
+    }
+    .bottom-nav button:hover, .bottom-nav button.active { color: var(--accent-blue); transform: translateY(-2px);}
+    
+    .bottom-nav-icon { font-size: 22px; margin-bottom: 2px; position: relative; }
+
+    #toast-container { position: fixed; bottom: 80px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none;}
+    .toast { background: var(--bg-card-hover); color: var(--text-primary); padding: 12px 20px; border-radius: var(--radius-sm); border: 1px solid var(--border); animation: slideInRight 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94); pointer-events: auto; }
+
+    @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes pulse-live { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.85); } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .chart-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ═══ MOBILE (<=768px) ═══ */
+    @media (max-width: 768px) {
+      /* Layout base */
+      .sidebar { display: none; }
+      .main-content {
+        margin-left: 0;
+        width: 100%;
+        padding: 16px;
+        padding-bottom: 90px;
+      }
+
+      /* Header */
+      .header {
+        padding: 0 10px;
+        height: 54px;
+        gap: 6px;
+      }
+      .app-wrapper { padding-top: 54px; }
+
+      /* Nascondi elementi non essenziali */
+      .brand-sub,
+      .header-center,
+      .time-display,
+      .hide-mobile { display: none !important; }
+
+      /* Brand compatto */
+      .header-brand { gap: 8px; }
+      .brand-icon { width: 32px; height: 32px; font-size: 12px; flex-shrink: 0; }
+      .brand-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+
+      /* Header right compatto */
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+      .btn-lang { padding: 3px 6px; font-size: 10px; }
+      #theme-toggle { padding: 3px 6px; font-size: 10px; white-space: nowrap; }
+      .btn-logout { padding: 4px 8px; font-size: 11px; white-space: nowrap; }
+
+      /* Bottom Nav */
+      .bottom-nav {
+        display: flex;
+        height: 60px;
+        padding-bottom: calc(6px + env(safe-area-inset-bottom));
+      }
+      .bottom-nav button { font-size: 9px; gap: 2px; padding: 4px 2px; flex: 1; }
+      .bottom-nav-icon { font-size: 20px; }
+
+      /* Grids */
+      .kpi-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .sensori-grid { grid-template-columns: 1fr; }
+      .dispositivi-list { grid-template-columns: 1fr; }
+
+      /* Cards */
+      .card { padding: 16px; }
+      .kpi-card { padding: 14px; }
+      .kpi-value { font-size: 26px; }
+      .sensore-card { padding: 16px; }
+      .s-valore { font-size: 24px; }
+
+      /* Page header */
+      .page-header { margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+      .page-title { font-size: 20px; }
+
+      /* Grafici */
+      .chart-grid { grid-template-columns: 1fr !important; }
+      .chart-container { height: 220px; }
+
+      /* Tabelle */
+      .data-table { font-size: 11px; }
+      .data-table th, .data-table td { padding: 8px 6px; }
+
+      /* Alert e Automazioni */
+      .alert-item { flex-wrap: wrap; gap: 8px; padding: 12px; }
+      .auto-item { flex-wrap: wrap; gap: 10px; }
+
+      /* Toast */
+      #toast-container { bottom: 72px; left: 12px; right: 12px; }
+      .toast { width: 100%; box-sizing: border-box; font-size: 13px; }
+    }
+
+    /* ═══ SCHERMI PICCOLI (<=380px) ═══ */
+    @media (max-width: 380px) {
+      .brand-name { max-width: 100px; font-size: 12px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .btn-lang, #theme-toggle { padding: 2px 5px; font-size: 9px; }
+      .btn-logout { padding: 3px 6px; font-size: 10px; }
+      .kpi-value { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ═══ SCHERMATA LOGIN ═══ -->
+  <div id="login-screen" class="overlay">
+      <div class="login-card">
+          <div class="brand-icon">SH</div>
+          <h2 data-i18n="login_title">Accesso Sistema</h2>
+          <p data-i18n="login_subtitle">Inserisci le credenziali per accedere</p>
+          <div class="input-group">
+              <label data-i18n="login_user_lbl">Nome Utente (es: admin1, admin2)</label>
+              <input type="text" id="username" placeholder="admin1">
+          </div>
+          <div class="input-group">
+              <label data-i18n="login_pass_lbl">Password</label>
+              <input type="password" id="password" placeholder="1234">
+          </div>
+          <button onclick="handleLogin()" class="btn-primary" data-i18n="login_btn">Accedi</button>
+          <p id="login-error" style="display:none; color: var(--accent-red); margin-top: 10px; font-size: 14px;" data-i18n="login_error">Credenziali errate!</p>
+      </div>
+  </div>
+
+  <!-- ═══ SCHERMATA PRINCIPALE (DASHBOARD) ═══ -->
+  <div class="app-wrapper" style="display: none;" id="main-app">
+
+    <!-- ═══ HEADER ═══ -->
+    <header class="header">
+      <div class="header-brand">
+        <div class="brand-icon">SH</div>
+        <div>
+          <div class="brand-name">SmartHome Dashboard</div>
+          <div class="brand-sub">IISS "Enrico Fermi" — Classe 4C INF</div>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="live-dot"></div>
+        <span data-i18n="system_status">Sistema IoT attivo · Ricezione dati Arduino in corso</span>
+      </div>
+
+      <div class="header-right">
+        <!-- Switch Tema Chiaro/Scuro -->
+        <button id="theme-toggle" onclick="toggleTheme()" class="btn-lang" title="Cambia Tema" style="font-size: 12px; font-weight: bold; border: 1px solid var(--border); padding: 4px 8px;">Chiaro</button>
+        
+        <!-- Supporto Multi-Lingua -->
+        <div style="display: flex; gap: 5px;">
+          <button onclick="changeLang('it')" class="btn-lang">IT</button>
+          <button onclick="changeLang('en')" class="btn-lang">EN</button>
+        </div>
+        
+        <div class="alert-bell hide-mobile" onclick="navigateTo('alert')" title="Notifiche">
+          🔔 <div class="badge" id="alert-badge" style="display:none">0</div>
+        </div>
+        
+        <div class="time-display" id="clock">00:00:00</div>
+        
+        <!-- Profilo Utente -->
+        <div style="display: flex; align-items: center; gap: 10px; margin-left: 5px;">
+            <span class="hide-mobile" style="font-size: 14px; color: var(--text-muted);" data-i18n="user_lbl">Utente:</span>
+            <span class="hide-mobile" id="display-user" style="font-weight: 600; font-size: 14px;"></span>
+            <button onclick="handleLogout()" class="btn-logout" data-i18n="logout">Esci</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ═══ SIDEBAR (Solo Desktop) ═══ -->
+    <aside class="sidebar">
+      <div class="home-info" id="home-info"></div>
+      
+      <nav class="nav-menu">
+        <div class="nav-item active" onclick="navigateTo('home')" id="nav-home">
+          <span data-i18n="nav_home">Dashboard Home</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('sensori')" id="nav-sensori">
+          <span data-i18n="nav_sensors">Monitoraggio Sensori</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('controllo')" id="nav-controllo">
+          <span data-i18n="nav_control">Controllo Attuatori</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('grafici')" id="nav-grafici">
+          <span data-i18n="nav_charts">Analisi Dati Storici</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('automazioni')" id="nav-automazioni">
+          <span data-i18n="nav_auto">Automazioni di Sistema</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('alert')" id="nav-alert">
+          <span data-i18n="nav_alerts">🔔 Notifiche e Avvisi</span>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- ═══ MAIN CONTENT ═══ -->
+    <main class="main-content">
+
+      <!-- VIEW: HOME -->
+      <div class="section-view active" id="view-home">
+        <div class="page-header">
+          <div>
+            <div class="page-title"><span data-i18n="welcome">Benvenuto</span>, <span id="welcome-user"></span></div>
+            <div class="page-subtitle" data-i18n="home_subtitle">Panoramica generale del sistema domotico</div>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="kpi-container"></div>
+
+        <div class="chart-grid">
+          <div class="card">
+            <div class="card-title" data-i18n="chart_temp_title">Andamento Temperatura Nelle Stanze (Ultime 12h)</div>
+            <div class="chart-container"><canvas id="tempChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title" data-i18n="last_access">Ultimi Accessi Registrati</div>
+            <div id="ultimi-accessi"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW: SENSORI -->
+      <div class="section-view" id="view-sensori">
+        <div class="page-header">
+          <div>
+            <div class="page-title" data-i18n="nav_sensors">Monitoraggio Sensori</div>
+            <div class="page-subtitle" data-i18n="sensors_sub">Dati in tempo reale dai nodi IoT</div>
+          </div>
+        </div>
+        <div class="sensori-grid" id="sensori-grid"></div>
+      </div>
+
+      <!-- VIEW: CONTROLLO -->
+      <div class="section-view" id="view-controllo">
+        <div class="page-header">
+          <div>
+            <div class="page-title" data-i18n="nav_control">Controllo Attuatori</div>
+            <div class="page-subtitle" data-i18n="control_sub">Gestione manuale dispositivi</div>
+          </div>
+        </div>
+        <div class="dispositivi-list" id="dispositivi-list"></div>
+
+        <!-- Sezione Ventilatore: Automatico + Manuale -->
+        <div style="margin-top: 24px;">
+          <div class="card-title" style="font-size:16px;font-weight:600;color:var(--text-muted);text-transform:uppercase;margin-bottom:16px;">🌀 Ventilatore (ESP32 — Pin 12)</div>
+          <div class="device-item" id="ventilatore-card" style="border-left: 3px solid var(--border); transition: border-color 0.3s;">
+            <div class="device-header" style="flex-wrap:wrap; gap:16px;">
+              <div style="flex:1; min-width:180px;">
+                <div style="font-weight:600;font-size:16px;color:var(--text-primary);">Ventilatore — 2N2222</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+                  Topic: <span style="font-family:monospace;color:var(--accent-cyan)">iltuotopic/ventola</span>
+                </div>
+                <div style="margin-top:8px;">
+                  <span id="ventola-mode-badge" style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:3px 9px;border-radius:10px;background:rgba(99,179,237,0.15);color:var(--accent-blue);border:1px solid rgba(99,179,237,0.3);">🤖 AUTO</span>
+                </div>
+              </div>
+
+              <!-- Stato live -->
+              <div id="ventilatore-stato" style="text-align:center; min-width:120px;">
+                <span style="color:var(--text-muted);font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;">⏸ OFF</span>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">In attesa dati ESP32...</div>
+              </div>
+
+              <!-- Toggle manuale -->
+              <div style="display:flex;flex-direction:column;align-items:center;gap:8px;min-width:80px;">
+                <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Manuale</span>
+                <label class="switch">
+                  <input type="checkbox" id="ventola-manual-toggle" onchange="toggleVentolaManuale(this.checked)">
+                  <span class="slider" style="background-color: var(--bg-deep);"></span>
+                </label>
+                <span id="ventola-toggle-label" style="font-size:11px;font-weight:700;color:var(--text-muted);">OFF</span>
+              </div>
+            </div>
+
+            <!-- Info modalità -->
+            <div id="ventola-info-bar" style="margin-top:12px; padding:8px 12px; border-radius:var(--radius-sm); background:var(--bg-glass); border:1px solid var(--border); font-size:12px; color:var(--text-muted);">
+              ℹ️ <b>Modalità automatica:</b> la ventola si attiva quando la temperatura supera 25°C. Puoi forzarla manualmente con il toggle.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW: GRAFICI E TABELLA -->
+      <div class="section-view" id="view-grafici">
+        <div class="page-header">
+          <div>
+            <div class="page-title" data-i18n="nav_charts">Analisi Dati Storici</div>
+          </div>
+        </div>
+        <div class="chart-grid" style="grid-template-columns: 1fr 1fr;">
+          <div class="card">
+            <div class="card-title" data-i18n="chart_umid_title">Umidità Bagno (%)</div>
+            <div class="chart-container"><canvas id="umiditaChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title" data-i18n="chart_ene_title">Consumi Settimanali (kWh)</div>
+            <div class="chart-container"><canvas id="energiaChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Tabella Dati Real-Time da Arduino -->
+        <div class="card" style="margin-top: 24px;">
+          <div class="card-title" data-i18n="data_table">Tabella Dati in Tempo Reale (Arduino)</div>
+          <div style="overflow-x: auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="col_time">Orario</th>
+                  <th data-i18n="col_temp">Temperatura</th>
+                  <th data-i18n="col_hum">Umidità</th>
+                  <th data-i18n="col_lum">Luminosità</th>
+                  <th data-i18n="col_air">Qualità Aria</th>
+                  <th data-i18n="col_dist">Distanza</th>
+                  <th data-i18n="col_mov">Movimento</th>
+                </tr>
+              </thead>
+              <tbody id="live-data-table">
+                <!-- I dati Arduino appariranno qui dinamicamente -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ═══ TABELLA STORICO 12 ORE ═══ -->
+        <div class="card" style="margin-top: 24px;">
+          <div class="card-title" style="display:flex; justify-content:space-between; align-items:center;">
+            <span>📅 Storico Campionamento Orario (Ultime 12 Ore)</span>
+            <span style="font-size:11px; color:var(--text-muted); font-weight:400; text-transform:none;">Un campione per ora — dati persistenti</span>
+          </div>
+          <div style="overflow-x: auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ora</th>
+                  <th>Temperatura</th>
+                  <th>Umidità</th>
+                  <th>Luminosità</th>
+                  <th>Qualità Aria</th>
+                </tr>
+              </thead>
+              <tbody id="storico-12ore-tbody"></tbody>
+            </table>
+            <p id="storico-12ore-empty" style="text-align:center; color:var(--text-muted); padding:20px; font-size:13px;">
+              ⏳ In attesa del primo campionamento orario... I dati vengono registrati automaticamente ogni ora.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW: AUTOMAZIONI -->
+      <div class="section-view" id="view-automazioni">
+        <div class="page-header">
+          <div>
+            <div class="page-title" data-i18n="nav_auto">Automazioni</div>
+            <div class="page-subtitle" data-i18n="auto_sub">Regole automatiche di esecuzione (Motore IoT)</div>
+          </div>
+        </div>
+        <div class="card">
+          <div id="auto-list"></div>
+        </div>
+      </div>
+
+      <!-- VIEW: ALERT -->
+      <div class="section-view" id="view-alert">
+        <div class="page-header" style="align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <div class="page-title" data-i18n="nav_alerts">🔔 Notifiche di Sistema</div>
+          </div>
+          <button class="btn-primary" onclick="markAllAlertsRead()" style="width: auto; padding: 8px 15px; font-size: 12px; margin-top: 0;" data-i18n="mark_all_read">Segna tutte come lette</button>
+        </div>
+        <div id="alert-list-container"></div>
+      </div>
+
+    </main>
+
+    <!-- BOTTOM NAV (Solo Mobile) Ottimizzata -->
+    <nav class="bottom-nav">
+        <button onclick="navigateTo('home')" id="bnav-home" class="active">
+            <span class="bottom-nav-icon">🏠</span>
+            <span data-i18n="nav_home_short">Home</span>
+        </button>
+        <button onclick="navigateTo('sensori')" id="bnav-sensori">
+            <span class="bottom-nav-icon">📊</span>
+            <span data-i18n="nav_sensors_short">Sensori</span>
+        </button>
+        <button onclick="navigateTo('controllo')" id="bnav-controllo">
+            <span class="bottom-nav-icon">💡</span>
+            <span data-i18n="nav_control_short">Attuatori</span>
+        </button>
+        <button onclick="navigateTo('automazioni')" id="bnav-automazioni">
+            <span class="bottom-nav-icon">🤖</span>
+            <span data-i18n="nav_auto_short">Auto</span>
+        </button>
+        <button onclick="navigateTo('alert')" id="bnav-alert">
+            <span class="bottom-nav-icon">🔔<div class="badge" id="bottom-alert-badge" style="display:none; top:-5px; right:-10px;">0</div></span>
+            <span data-i18n="nav_alerts_short">Notifiche</span>
+        </button>
+    </nav>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script>
+    /* =====================================================
+       SMART HOME DASHBOARD — JavaScript
+       ===================================================== */
+    'use strict';
+
+    // ──────────────────────────────────────────────────────
+    // 0. CONFIGURAZIONE CONNESSIONE MQTT (HIVEMQ CLOUD)
+    const MQTT_BROKER = "wss://8bbb7cad71034f8db6d3743e05d64c1a.s1.eu.hivemq.cloud:8884/mqtt";
+    // Topic separati — allineati al codice ESP32 reale
+    const MQTT_TOPIC_LUCI     = "iltuotopic/luci";        // App → ESP32 (comando LED)
+    const MQTT_TOPIC_DISTANZA = "iltuotopic/distanza";    // ESP32 → App (cm)
+    const MQTT_TOPIC_MOVIMENTO= "iltuotopic/movimento";   // ESP32 → App (ALLERTA/QUIETE)
+    const MQTT_TOPIC_TEMP     = "iltuotopic/temperatura"; // ESP32 → App (°C)
+    const MQTT_TOPIC_VENTOLA  = "iltuotopic/ventola";     // ESP32 → App (ON/OFF) — stato reale
+    const MQTT_TOPIC_FAN_CMD  = "iltuotopic/ventola/cmd"; // App → ESP32 (comandi manuali)
+    const MQTT_OPTIONS = { 
+      clientId: "dashboard_" + Math.random().toString(16).substr(2, 8),
+      clean: true,
+      username: "Cristiano",
+      password: "Fermi2022!"
+    };
+    let mqttClient = null;
+    // ──────────────────────────────────────────────────────
+
+    // 1. DATABASE LOCALE BASE
+    const DB = {
+      utenti: [
+        { username: "admin1", password: "1234", nome: "Cristiano Casilli" },
+        { username: "admin2", password: "1234", nome: "Gabriele Ventura" },
+        { username: "admin3", password: "1234", nome: "Francesco Albanese" },
+        { username: "admin4", password: "1234", nome: "Christian Criscolo" }
+      ],
+      casa: { nome: "Casa di Casilli e co.", indirizzo: "Via Merine 3, Lecce", piano: 3, mq: 85 },
+      
+      stanze: [
+        { id: "soggiorno", nome: "Soggiorno" },
+        { id: "cucina", nome: "Cucina" },
+        { id: "camera1", nome: "Camera da Letto" },
+        { id: "bagno", nome: "Bagno" },
+        { id: "studio", nome: "Studio" },
+        { id: "corridoio", nome: "Corridoio" },
+        { id: "esterno", nome: "Giardino/Esterno" }
+      ],
+      
+      sensori: [
+        { id: "temp_001",  nome: "Temperatura",  stanza: "soggiorno", tipo: "temperatura",  valore: 0,   unita: "°C",  stato: "online" },
+        { id: "umid_001",  nome: "Umidità",       stanza: "soggiorno", tipo: "umidità",      valore: 0,   unita: "%",   stato: "online" },
+        { id: "lum_001",   nome: "Luminosità",    stanza: "soggiorno", tipo: "luminosità",   valore: 0,   unita: "%",   stato: "online" },
+        { id: "aria_001",  nome: "Qualità Aria",  stanza: "soggiorno", tipo: "qualita_aria", valore: 0,   unita: "PPM", stato: "online" },
+        { id: "dist_001",  nome: "Distanza",      stanza: "soggiorno", tipo: "distanza",     valore: 0,   unita: "cm",  stato: "online" },
+        { id: "pir_001",   nome: "Movimento PIR", stanza: "soggiorno", tipo: "movimento",    valore: "QUIETE", unita: "", stato: "online" }
+      ],
+      
+      dispositivi: {
+        luci: [
+          { id: "luce_001", nome: "Luce Principale", stanza: "soggiorno", stato: true, consumo_w: 12 },
+          { id: "luce_002", nome: "Luce Esterna", stanza: "esterno", stato: false, consumo_w: 20 },
+          { id: "luce_003", nome: "Luce Centrale", stanza: "camera1", stato: false, consumo_w: 15 },
+          { id: "luce_004", nome: "Lampada Comodino", stanza: "camera1", stato: true, consumo_w: 5 },
+          { id: "luce_005", nome: "Faretti LED", stanza: "corridoio", stato: true, consumo_w: 8 },
+          { id: "luce_006", nome: "Plafoniera Centrale", stanza: "cucina", stato: false, consumo_w: 18 },
+          { id: "luce_007", nome: "Luce Specchio", stanza: "bagno", stato: false, consumo_w: 10 },
+          { id: "luce_008", nome: "Lampada Scrivania", stanza: "studio", stato: false, consumo_w: 7 }
+        ]
+      },
+      
+      storico_sensori: { 
+          ore: [], soggiorno: [], camera: [], bagno_umid: [], 
+          energia: [2.1, 2.3, 1.9, 2.5, 2.8, 3.2, 0.0] 
+      },
+      alerts: [],
+      storico_accessi: [], 
+      
+      automazioni: [
+        { id: "auto_001", nome: "Risparmio Energetico", attiva: true,  condizione: "Luminosità > 80%",   azione: "Spegni Luce Soggiorno" },
+        { id: "auto_002", nome: "Sicurezza Notturna",   attiva: false, condizione: "Ore 23:00",           azione: "Spegni tutto" },
+        { id: "auto_003", nome: "Ventola Automatica",   attiva: true,  condizione: "Temperatura > 25°C",  azione: "Accendi Ventilatore" }
+      ]
+    };
+
+    let charts = {};
+    let currentLang = 'it';
+    let dataInterval = null;
+    let autoInterval = null;
+    let accumuloKwhOggi = 0.0;
+    let ultimoCalcoloTime = Date.now();
+
+    // 2. DIZIONARIO MULTI-LINGUA
+    const i18n = {
+        it: { 
+            login_title: "Accesso Sistema", login_subtitle: "Inserisci le credenziali per accedere", login_btn: "Accedi", login_error: "Credenziali errate!", login_user_lbl: "Nome Utente (es: admin1, admin2)", login_pass_lbl: "Password",
+            nav_home: "Dashboard Home", nav_sensors: "Monitoraggio Sensori", nav_control: "Controllo Attuatori", nav_charts: "Analisi Dati Storici", nav_auto: "Automazioni di Sistema", nav_alerts: "🔔 Notifiche e Avvisi",
+            nav_home_short: "Home", nav_sensors_short: "Sensori", nav_control_short: "Attuatori", nav_auto_short: "Auto", nav_alerts_short: "Notifiche",
+            welcome: "Benvenuto", home_subtitle: "Panoramica generale del sistema", logout: "Esci", user_lbl: "Utente:",
+            
+            chart_temp_title: "Andamento Temperatura Nelle Stanze", chart_umid_title: "Umidità Bagno (%)", chart_ene_title: "Consumi Settimanali (kWh)", chart_label_sogg: "Soggiorno", chart_label_cam: "Camera", chart_label_umid: "Umidità Bagno %", chart_label_ene: "Consumi kWh",
+            last_access: "Ultimi Accessi Registrati", action_ingresso: "ingresso", action_uscita: "uscita",
+            sensors_sub: "Dati in tempo reale dall'Arduino IoT", control_sub: "Gestione manuale dispositivi", auto_sub: "Regole automatiche di esecuzione (Motore IoT)",
+            system_status: "Sistema IoT attivo · Connesso via MQTT (Wokwi)",
+
+            room_soggiorno: "Soggiorno", room_cucina: "Cucina", room_camera1: "Camera da Letto", room_bagno: "Bagno", room_studio: "Studio", room_corridoio: "Corridoio", room_esterno: "Giardino/Esterno",
+            kpi_temp: "Temp. Media", kpi_luci: "Luci Attive", kpi_watt: "Consumo Attuale", kpi_movimento: "Stato Movimento",
+            sens_temp: "Temperatura", sens_umid: "Umidità", sens_lum: "Luminosità", sens_aria: "Qualità Aria", sens_dist: "Distanza", sens_pir: "Movimento PIR",
+            dev_luce_princ: "Luce Principale", dev_luce_est: "Luce Esterna", dev_luce_centr: "Luce Centrale", dev_luce_com: "Lampada Comodino", dev_luce_led: "Faretti LED", dev_luce_plaf: "Plafoniera Centrale", dev_luce_spec: "Luce Specchio", dev_luce_scriv: "Lampada Scrivania",
+            auto_risp: "Risparmio Energetico", auto_sic: "Sicurezza Notturna", auto_vent: "Ventola Automatica", auto_cond1: "Se [Luminosità > 98%] ➔ Spegni Luce Soggiorno", auto_cond2: "Se [Ore 23:00] ➔ Spegni tutto", auto_cond3: "Se [Temperatura > 25°C] ➔ Accendi Ventilatore",
+            theme_light: "Tema Chiaro", theme_dark: "Tema Scuro", floor: "Piano", sq_m: "mq",
+            read: "Letta", unread: "Da leggere", mark_all_read: "Segna tutte come lette",
+            
+            alert_msg_temp: "Temperatura elevata rilevata (>45°C)", alert_msg_aria: "Fumo/Gas rilevato! (>1000 PPM)", alert_msg_umidita: "Umidità eccessiva rilevata (>70%)", alert_msg_lum: "Luminosità molto alta (>98%)", alert_msg_movimento: "Movimento rilevato dal sensore PIR!",
+            data_table: "Tabella Dati in Tempo Reale (Arduino)", col_time: "Orario", col_temp: "Temperatura", col_hum: "Umidità", col_lum: "Luminosità", col_air: "Qualità Aria", col_dist: "Distanza", col_mov: "Movimento"
+        },
+        en: { 
+            login_title: "System Login", login_subtitle: "Enter your credentials to log in", login_btn: "Login", login_error: "Invalid credentials!", login_user_lbl: "Username (e.g., admin1, admin2)", login_pass_lbl: "Password",
+            nav_home: "Dashboard Home", nav_sensors: "Sensors Monitor", nav_control: "Device Control", nav_charts: "Historical Data Analysis", nav_auto: "System Automations", nav_alerts: "🔔 Alerts & Notifications",
+            nav_home_short: "Home", nav_sensors_short: "Sensors", nav_control_short: "Control", nav_auto_short: "Auto", nav_alerts_short: "Alerts",
+            welcome: "Welcome", home_subtitle: "General system overview", logout: "Logout", user_lbl: "User:",
+            
+            chart_temp_title: "Room Temperature Trends", chart_umid_title: "Bathroom Humidity (%)", chart_ene_title: "Weekly Consumption (kWh)", chart_label_sogg: "Living Room", chart_label_cam: "Bedroom", chart_label_umid: "Humidity %", chart_label_ene: "Energy kWh",
+            last_access: "Latest Access Logs", action_ingresso: "entry", action_uscita: "exit",
+            sensors_sub: "Real-time data from Arduino IoT", control_sub: "Manual device management", auto_sub: "Automatic execution rules (IoT Engine)",
+            system_status: "IoT System Active · Connected via MQTT (Wokwi)",
+
+            room_soggiorno: "Living Room", room_cucina: "Kitchen", room_camera1: "Master Bedroom", room_bagno: "Bathroom", room_studio: "Study Room", room_corridoio: "Hallway", room_esterno: "Garden/Outdoor",
+            kpi_temp: "Avg Temp.", kpi_luci: "Active Lights", kpi_watt: "Current Load", kpi_movimento: "Motion Status",
+            sens_temp: "Temperature", sens_umid: "Humidity", sens_lum: "Brightness", sens_aria: "Air Quality", sens_dist: "Distance", sens_pir: "PIR Motion",
+            dev_luce_princ: "Main Light", dev_luce_est: "Outdoor Light", dev_luce_centr: "Center Light", dev_luce_com: "Bedside Lamp", dev_luce_led: "LED Spotlights", dev_luce_plaf: "Ceiling Light", dev_luce_spec: "Mirror Light", dev_luce_scriv: "Desk Lamp",
+            auto_risp: "Energy Saving", auto_sic: "Night Security", auto_vent: "Auto Fan", auto_cond1: "If [Brightness > 98%] ➔ Turn Off Living Room Light", auto_cond2: "If [Time 23:00] ➔ Turn off everything", auto_cond3: "If [Temperature > 25°C] ➔ Turn On Fan",
+            theme_light: "Light Mode", theme_dark: "Dark Mode", floor: "Floor", sq_m: "sq m",
+            read: "Read", unread: "Unread", mark_all_read: "Mark all as read",
+            
+            alert_msg_temp: "High temperature detected (>45°C)", alert_msg_aria: "Smoke/Gas detected! (>1000 PPM)", alert_msg_umidita: "Excessive humidity detected (>70%)", alert_msg_lum: "Very high brightness (>98%)", alert_msg_movimento: "Motion detected by PIR sensor!",
+            data_table: "Real-Time Data Table (Arduino)", col_time: "Time", col_temp: "Temperature", col_hum: "Humidity", col_lum: "Brightness", col_air: "Air Quality", col_dist: "Distance", col_mov: "Motion"
+        }
+    };
+
+    function getT(key) { return i18n[currentLang][key] || key; }
+
+    function showToast(msg, tipo = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = `toast ${tipo}`;
+      toast.style.borderLeft = `4px solid ${tipo === 'success' ? 'var(--accent-green)' : (tipo === 'warning' ? 'var(--accent-orange)' : (tipo === 'danger' ? 'var(--accent-red)' : 'var(--accent-blue)'))}`;
+      toast.innerText = msg;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 4000);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // ── PERSISTENZA DATI: SALVA / CARICA DA localStorage ──
+    // ═══════════════════════════════════════════════════════
+
+    function salvaStoricoSensori() {
+        try {
+            localStorage.setItem('smarthome_storico_ore',      JSON.stringify(DB.storico_sensori.ore));
+            localStorage.setItem('smarthome_storico_soggiorno', JSON.stringify(DB.storico_sensori.soggiorno));
+            localStorage.setItem('smarthome_storico_camera',    JSON.stringify(DB.storico_sensori.camera));
+            localStorage.setItem('smarthome_storico_bagno',     JSON.stringify(DB.storico_sensori.bagno_umid));
+            localStorage.setItem('smarthome_storico_energia',   JSON.stringify(DB.storico_sensori.energia));
+            localStorage.setItem('smarthome_kwh_oggi',          accumuloKwhOggi.toString());
+        } catch(e) { console.warn('Salvataggio storico fallito:', e); }
+    }
+
+    function caricaStoricoSensori() {
+        try {
+            const ore     = localStorage.getItem('smarthome_storico_ore');
+            const sogg    = localStorage.getItem('smarthome_storico_soggiorno');
+            const cam     = localStorage.getItem('smarthome_storico_camera');
+            const bagno   = localStorage.getItem('smarthome_storico_bagno');
+            const energia = localStorage.getItem('smarthome_storico_energia');
+            const kwh     = localStorage.getItem('smarthome_kwh_oggi');
+            if (ore)     DB.storico_sensori.ore       = JSON.parse(ore);
+            if (sogg)    DB.storico_sensori.soggiorno  = JSON.parse(sogg);
+            if (cam)     DB.storico_sensori.camera     = JSON.parse(cam);
+            if (bagno)   DB.storico_sensori.bagno_umid = JSON.parse(bagno);
+            if (energia) DB.storico_sensori.energia    = JSON.parse(energia);
+            if (kwh)     accumuloKwhOggi = parseFloat(kwh);
+        } catch(e) { console.warn('Caricamento storico fallito:', e); }
+    }
+
+    function salvaTabellaDati() {
+        try { localStorage.setItem('smarthome_tabella_live', JSON.stringify(tabellaRighe)); } catch(e) {}
+    }
+    function caricaTabellaDati() {
+        try {
+            const saved = localStorage.getItem('smarthome_tabella_live');
+            if (saved) tabellaRighe = JSON.parse(saved);
+        } catch(e) {}
+    }
+
+    // ── STORICO ORARIO (campionamento ogni ora, max 12 righe) ──
+    let storicoOrario = [];
+    let ultimoCampionamentoOra = null;
+
+    function caricaStoricoOrario() {
+        try {
+            const saved = localStorage.getItem('smarthome_storico_orario');
+            if (saved) storicoOrario = JSON.parse(saved);
+        } catch(e) {}
+    }
+    function salvaStoricoOrario() {
+        try { localStorage.setItem('smarthome_storico_orario', JSON.stringify(storicoOrario)); } catch(e) {}
+    }
+
+    function campionaOraSeNecessario(data) {
+        const now = new Date();
+        const oraAttuale = now.getHours();
+        if (ultimoCampionamentoOra !== oraAttuale) {
+            ultimoCampionamentoOra = oraAttuale;
+            const timeStr = now.toLocaleTimeString('it-IT', {hour: '2-digit', minute:'2-digit'});
+            storicoOrario.unshift({ ora: timeStr, temp: data.temperatura, umid: data.umidita, lum: data.luminosita, aria: data.qualita_aria });
+            if (storicoOrario.length > 12) storicoOrario.length = 12;
+            salvaStoricoOrario();
+            aggiornaTabella12Ore();
+        }
+    }
+
+    function aggiornaTabella12Ore() {
+        const tbody = document.getElementById('storico-12ore-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = storicoOrario.map(r => `
+            <tr>
+              <td><span style="background:var(--bg-card-hover);padding:4px 8px;border-radius:4px;font-family:monospace;font-size:12px;">${r.ora}</span></td>
+              <td style="color:var(--accent-blue)">${(+r.temp).toFixed(1)} °C</td>
+              <td style="color:var(--accent-cyan)">${(+r.umid).toFixed(1)} %</td>
+              <td style="color:var(--accent-yellow)">${(+r.lum).toFixed(1)} %</td>
+              <td style="color:var(--accent-green)">${(+r.aria).toFixed(0)} PPM</td>
+            </tr>`).join('');
+        const empty = document.getElementById('storico-12ore-empty');
+        if (empty) empty.style.display = storicoOrario.length > 0 ? 'none' : 'block';
+    }
+
+    // Righe della tabella live (persiste tra sessioni)
+    let tabellaRighe = [];
+
+    function renderTabellaDalSalvato() {
+        const tbody = document.getElementById('live-data-table');
+        if (!tbody) return;
+        tbody.innerHTML = tabellaRighe.map(r => `
+            <tr>
+              <td><span style="background:var(--bg-card-hover);padding:4px 8px;border-radius:4px;font-family:monospace;font-size:12px;">${r.timeStr}</span></td>
+              <td style="color:var(--accent-blue)">${(+r.temperatura).toFixed(1)} °C</td>
+              <td style="color:var(--accent-cyan)">${(+r.umidita).toFixed(1)} %</td>
+              <td style="color:var(--accent-yellow)">${(+r.luminosita).toFixed(1)} %</td>
+              <td style="color:var(--accent-green)">${(+r.qualita_aria).toFixed(0)} PPM</td>
+            </tr>`).join('');
+    }
+
+    // 3. INIZIALIZZAZIONE (No Auto-Login!)
+    function init() {
+      updateThemeIcon(document.documentElement.getAttribute('data-theme'));
+
+      const savedAlerts = localStorage.getItem('smarthome_alerts');
+      if (savedAlerts) DB.alerts = JSON.parse(savedAlerts);
+      
+      const savedAccessi = localStorage.getItem('smarthome_accessi');
+      if (savedAccessi) DB.storico_accessi = JSON.parse(savedAccessi);
+
+      // ── Carica dati persistenti ──
+      caricaStoricoSensori();
+      caricaTabellaDati();
+      caricaStoricoOrario();
+
+      // Reset kWh se è un nuovo giorno
+      const oggi = new Date().toDateString();
+      const ultimoGiorno = localStorage.getItem('smarthome_kwh_giorno');
+      if (ultimoGiorno !== oggi) {
+          accumuloKwhOggi = 0;
+          localStorage.setItem('smarthome_kwh_giorno', oggi);
+      }
+
+      setInterval(updateClock, 1000);
+      setInterval(calcolaConsumiDinamici, 1000);
+      // Salva automaticamente ogni 30 secondi
+      setInterval(() => { salvaStoricoSensori(); salvaTabellaDati(); }, 30000);
+    }
+
+    function updateThemeIcon(theme) {
+      const btn = document.getElementById('theme-toggle');
+      if(btn) btn.innerText = theme === 'dark' ? getT('theme_light') : getT('theme_dark');
+    }
+
+    function toggleTheme() {
+      let currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+      let newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('smarthome_theme', newTheme);
+      updateThemeIcon(newTheme);
+      Chart.defaults.color = newTheme === 'light' ? '#64748b' : '#94a3b8';
+      Object.values(charts).forEach(c => c.update());
+    }
+
+    function handleLogin() {
+        const user = document.getElementById('username').value;
+        const pass = document.getElementById('password').value;
+        const validUser = DB.utenti.find(u => u.username === user && u.password === pass);
+        
+        if (validUser) {
+            loginSuccess(validUser.nome); 
+        } else {
+            document.getElementById('login-error').style.display = 'block';
+        }
+    }
+
+    function loginSuccess(nomeUtente) {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('main-app').style.display = 'flex';
+        document.getElementById('display-user').innerText = nomeUtente;
+        document.getElementById('welcome-user').innerText = nomeUtente;
+        
+        // Registra nuovo accesso
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('it-IT', {hour: '2-digit', minute:'2-digit'});
+        DB.storico_accessi.unshift({ ora: timeStr, utente: nomeUtente, azione: "ingresso" });
+        if(DB.storico_accessi.length > 5) DB.storico_accessi.pop();
+        localStorage.setItem('smarthome_accessi', JSON.stringify(DB.storico_accessi));
+
+        if (!autoInterval) autoInterval = setInterval(automationEngine, 2000);
+
+        initDashboard();
+    }
+
+    function handleLogout() {
+        location.reload();
+    }
+
+    function changeLang(lang) {
+        currentLang = lang;
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (i18n[lang][key]) {
+                if(el.tagName === 'INPUT') el.placeholder = i18n[lang][key];
+                else el.innerText = i18n[lang][key];
+            }
+        });
+        updateThemeIcon(document.documentElement.getAttribute('data-theme'));
+        renderAll();
+        translateCharts();
+    }
+
+    function updateClock() {
+        document.getElementById('clock').innerText = new Date().toLocaleTimeString('it-IT');
+    }
+
+    // 4. LOGICA DASHBOARD
+    function initDashboard() {
+      setupMQTT(); // Avvia la connessione al broker MQTT
+      renderAll();
+      initCharts();
+      // ── Ripopola la tabella live dai dati salvati ──
+      renderTabellaDalSalvato();
+      // ── Popola la tabella storico 12 ore ──
+      aggiornaTabella12Ore();
+    }
+
+    function renderAll() {
+      document.getElementById('home-info').innerHTML = `
+        <h3 style="color: var(--accent-blue);">${DB.casa.nome}</h3>
+        <p>📍 ${DB.casa.indirizzo}</p>
+        <p>${getT('floor')} ${DB.casa.piano} • ${DB.casa.mq} ${getT('sq_m')}</p>
+      `;
+      renderKPIs();
+      renderSensors();
+      renderDevices();
+      renderAutomazioni();
+      renderAlerts();
+      renderAccessi();
+    }
+
+    function navigateTo(viewId) {
+      document.querySelectorAll('.section-view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${viewId}`).classList.add('active');
+
+      document.querySelectorAll('.nav-item, .bottom-nav button').forEach(i => i.classList.remove('active'));
+      const navDesktop = document.getElementById(`nav-${viewId}`);
+      const navMobile = document.getElementById(`bnav-${viewId}`);
+      if(navDesktop) navDesktop.classList.add('active');
+      if(navMobile) navMobile.classList.add('active');
+
+      if (['home', 'grafici'].includes(viewId)) {
+        Object.values(charts).forEach(c => c.update());
+      }
+    }
+
+    // 5. RENDERING VISTE DINAMICO
+    function renderKPIs() {
+      const tempSoggiorno = DB.sensori.find(s => s.id === 'temp_001')?.valore.toFixed(1) || '--';
+      const luciAccese = DB.dispositivi.luci.filter(l => l.stato).length;
+      let consumoAttuale = 0;
+      DB.dispositivi.luci.forEach(l => { if(l.stato) consumoAttuale += l.consumo_w; });
+      
+      document.getElementById('kpi-container').innerHTML = `
+        <div class="kpi-card"><div class="kpi-icon">TEMP</div><div class="kpi-label">${getT('kpi_temp')}</div><div class="kpi-value" style="color:var(--accent-blue)">${tempSoggiorno}°C</div></div>
+        <div class="kpi-card"><div class="kpi-icon">LUCI</div><div class="kpi-label">${getT('kpi_luci')}</div><div class="kpi-value" style="color:var(--accent-yellow)">${luciAccese}</div></div>
+        <div class="kpi-card">
+          <div class="kpi-icon">WATT</div>
+          <div class="kpi-label">${getT('kpi_watt')}</div>
+          <div class="kpi-value" style="color:var(--accent-green)">${consumoAttuale} W</div>
+          <div style="font-size: 12px; color:var(--text-muted); margin-top:5px; font-weight:600;">Odierni: ${accumuloKwhOggi.toFixed(3)} kWh</div>
+        </div>
+        <div class="kpi-card" id="kpi-ventola">
+          <div class="kpi-icon">FAN</div>
+          <div class="kpi-label">🌀 Ventilatore</div>
+          <div class="kpi-value" id="kpi-ventola-val" style="color:var(--text-muted)">⏸ OFF</div>
+        </div>
+        <div class="kpi-card" id="kpi-movimento-card">
+          <div class="kpi-icon">PIR</div>
+          <div class="kpi-label">${getT('kpi_movimento')}</div>
+          <div class="kpi-value" id="kpi-movimento-val" style="color:var(--accent-green)">🟢 QUIETE</div>
+        </div>
+      `;
+    }
+
+    function renderSensors() {
+      const grid = document.getElementById('sensori-grid');
+      const sensorNameMap = { 'Temperatura': 'sens_temp', 'Umidità': 'sens_umid', 'Luminosità': 'sens_lum', 'Qualità Aria': 'sens_aria', 'Distanza': 'sens_dist', 'Movimento PIR': 'sens_pir' };
+      
+      grid.innerHTML = DB.sensori.map(s => {
+        const translatedRoom = getT('room_' + s.stanza);
+        const translatedName = getT(sensorNameMap[s.nome] || s.nome);
+        let color = 'var(--accent-blue)';
+        let displayVal;
+        
+        if (s.stato === 'offline') {
+            color = 'var(--text-muted)';
+            displayVal = '--';
+        } else if (s.tipo === 'movimento') {
+            const isAllerta = s.valore === 'ALLERTA';
+            color = isAllerta ? 'var(--accent-red)' : 'var(--accent-green)';
+            displayVal = isAllerta ? '🚨 ALLERTA' : '🟢 QUIETE';
+        } else if (s.tipo === 'distanza') {
+            color = 'var(--accent-purple)';
+            displayVal = parseFloat(s.valore).toFixed(1);
+            if (parseFloat(s.valore) > 0 && parseFloat(s.valore) < 20) color = 'var(--accent-orange)';
+        } else {
+            displayVal = parseFloat(s.valore).toFixed(1);
+            if(s.tipo === 'temperatura' && s.valore > 45) color = 'var(--accent-red)';
+            else if(s.tipo === 'temperatura' && s.valore > 35) color = 'var(--accent-orange)';
+            if(s.tipo === 'luminosità') color = 'var(--accent-yellow)';
+            if(s.tipo === 'umidità' && s.valore > 70) color = 'var(--accent-orange)';
+            if(s.tipo === 'qualita_aria') {
+                if(s.valore > 1000) color = 'var(--accent-red)';
+                else if(s.valore > 500) color = 'var(--accent-orange)';
+                else color = 'var(--accent-green)';
+            }
+        }
+        
+        let offlineBadge = s.stato === 'offline' ? `<span style="font-size:10px; color:var(--accent-red); margin-left:8px; border:1px solid var(--accent-red); padding:2px 4px; border-radius:4px;">OFFLINE</span>` : '';
+        const unitaDisplay = s.tipo === 'movimento' ? '' : `<span style="font-size:16px; color:var(--text-muted)">${s.unita}</span>`;
+
+        return `
+        <div class="sensore-card">
+          <div class="s-header">
+            <div class="s-nome">${translatedName} ${offlineBadge}</div>
+            <div class="s-stanza">${translatedRoom}</div>
+          </div>
+          <div class="s-valore" style="color:${color}">${displayVal} ${unitaDisplay}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderDevices() {
+      const grid = document.getElementById('dispositivi-list');
+      const deviceMap = { 'Luce Principale': 'dev_luce_princ', 'Luce Esterna': 'dev_luce_est', 'Luce Centrale': 'dev_luce_centr', 'Lampada Comodino':'dev_luce_com', 'Faretti LED':'dev_luce_led', 'Plafoniera Centrale':'dev_luce_plaf', 'Luce Specchio':'dev_luce_spec', 'Lampada Scrivania':'dev_luce_scriv' };
+
+      grid.innerHTML = DB.dispositivi.luci.map(l => {
+        const translatedRoom = getT('room_' + l.stanza);
+        const translatedName = getT(deviceMap[l.nome] || l.nome);
+
+        return `
+        <div class="device-item">
+          <div class="device-header">
+            <div>
+              <div style="font-weight: 600; font-size: 16px; color: ${l.stato ? 'var(--accent-yellow)' : 'var(--text-primary)'}">${translatedName}</div>
+              <div style="font-size: 12px; color: var(--text-muted)">${translatedRoom} - ${l.consumo_w}W</div>
+              ${l.id === 'luce_001' ? `<div style="margin-top:5px;"><span style="font-size:10px;font-family:'JetBrains Mono',monospace;background:rgba(99,179,237,0.12);color:var(--accent-blue);border:1px solid var(--border-accent);padding:2px 7px;border-radius:4px;">📡 topic: iltuotopic/luci</span></div>` : ''}
+            </div>
+            <label class="switch">
+              <input type="checkbox" ${l.stato ? 'checked' : ''} onchange="toggleLuce('${l.id}')">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function toggleLuce(id) {
+      const dev = DB.dispositivi.luci.find(l => l.id === id);
+      if (dev) {
+        dev.stato = !dev.stato;
+        const msg = currentLang === 'en' ? `${dev.nome} ${dev.stato ? 'On' : 'Off'}` : `${dev.nome} ${dev.stato ? 'Accesa' : 'Spenta'}`;
+        showToast(msg, dev.stato ? 'success' : 'info');
+
+        // Pubblica su MQTT -> ESP32 per accendere/spegnere il LED fisico (LED_CONTROLLO_APP pin 2)
+        // Solo la luce principale (luce_001) è collegata al LED fisico dell'ESP32
+        if (id === 'luce_001' && mqttClient && mqttClient.connected) {
+          const comando = dev.stato ? 'ON' : 'OFF';
+          mqttClient.publish(MQTT_TOPIC_LUCI, comando);
+          console.log(`💡 Pubblicato su ${MQTT_TOPIC_LUCI}: ${comando}`);
+          updateMqttDebug(`💡 Inviato a ESP32 [${MQTT_TOPIC_LUCI}]: <b>${comando}</b>`, 'green');
+        }
+
+        renderKPIs();
+        renderDevices();
+      }
+    }
+
+    function renderAutomazioni() {
+      const autoMapNome = { 'Risparmio Energetico': 'auto_risp', 'Sicurezza Notturna': 'auto_sic', 'Ventola Automatica': 'auto_vent' };
+      const autoMapCond = { 'auto_001': 'auto_cond1', 'auto_002': 'auto_cond2', 'auto_003': 'auto_cond3' };
+
+      document.getElementById('auto-list').innerHTML = DB.automazioni.map(a => {
+        const tNome = getT(autoMapNome[a.nome] || a.nome);
+        const tCond = getT(autoMapCond[a.id]);
+        return `
+        <div class="auto-item ${a.attiva ? 'attiva' : ''}">
+          <div>
+            <h4 style="margin-bottom: 4px;">${tNome}</h4>
+            <p style="font-size: 12px; color: var(--text-muted); font-family: monospace;">${tCond}</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${a.attiva ? 'checked' : ''} onchange="toggleAuto('${a.id}')">
+            <span class="slider"></span>
+          </label>
+        </div>
+        `;
+      }).join('');
+    }
+
+    function toggleAuto(id) {
+      const auto = DB.automazioni.find(a => a.id === id);
+      if(auto) {
+        auto.attiva = !auto.attiva;
+        const status = auto.attiva ? (currentLang === 'en' ? 'Activated' : 'Attivata') : (currentLang === 'en' ? 'Deactivated' : 'Disattivata');
+        showToast(`Automazione ${status}`);
+        renderAutomazioni();
+      }
+    }
+
+    function renderAccessi() {
+      document.getElementById('ultimi-accessi').innerHTML = DB.storico_accessi.map(a => `
+        <div style="display:flex; justify-content:space-between; padding:10px; border-bottom:1px solid var(--border)">
+          <span style="font-family:monospace; color:var(--text-muted)">${a.ora}</span>
+          <span style="font-weight:bold">${a.utente}</span>
+          <span style="color:${a.azione==='ingresso'?'var(--accent-green)':'var(--accent-orange)'}">${getT('action_' + a.azione)}</span>
+        </div>
+      `).join('');
+    }
+
+    // --- FUNZIONI PER NOTIFICHE E PERSISTENZA ---
+    function toggleAlert(id) {
+        const alert = DB.alerts.find(a => a.id === id);
+        if (alert) {
+            alert.letto = !alert.letto;
+            localStorage.setItem('smarthome_alerts', JSON.stringify(DB.alerts));
+            renderAlerts();
+        }
+    }
+
+    function markAllAlertsRead() {
+        DB.alerts.forEach(a => a.letto = true);
+        localStorage.setItem('smarthome_alerts', JSON.stringify(DB.alerts));
+        renderAlerts();
+        showToast(getT('mark_all_read'), 'success');
+    }
+
+    function renderAlerts() {
+      const unread = DB.alerts.filter(a => !a.letto).length;
+      
+      const badge = document.getElementById('alert-badge');
+      if(badge) { if(unread > 0) { badge.style.display = 'flex'; badge.innerText = unread; } else { badge.style.display = 'none'; } }
+      
+      const bottomBadge = document.getElementById('bottom-alert-badge');
+      if(bottomBadge) { if(unread > 0) { bottomBadge.style.display = 'flex'; bottomBadge.innerText = unread; } else { bottomBadge.style.display = 'none'; } }
+
+      document.getElementById('alert-list-container').innerHTML = DB.alerts.map(a => {
+        const typeStr = a.tipo==='warning' ? (currentLang==='en'?'WARNING':'AVVISO') : (a.tipo==='danger'?(currentLang==='en'?'DANGER':'ALLARME'):'INFO');
+        return `
+        <div class="alert-item ${a.letto ? '' : 'unread'}">
+          <div><span class="alert-badge-text ${a.tipo==='warning'?'badge-warning':(a.tipo==='danger'?'badge-danger':'badge-info')}">${typeStr}</span></div>
+          <div style="flex: 1; margin-left: 10px;">
+            <div style="font-size: 14px; font-weight: ${a.letto ? 'normal' : '600'};">${getT(a.messaggio_key || a.messaggio)}</div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 5px;">${new Date(a.timestamp).toLocaleString(currentLang==='en'?'en-US':'it-IT')}</div>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: center; margin-left: 15px;">
+            <label style="display: flex; flex-direction: column; align-items: center; cursor: pointer; gap: 5px;">
+              <input type="checkbox" ${a.letto ? 'checked' : ''} onchange="toggleAlert('${a.id}')" style="cursor: pointer; transform: scale(1.2);">
+              <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">${a.letto ? getT('read') : getT('unread')}</span>
+            </label>
+          </div>
+        </div>
+        `
+      }).join('');
+    }
+
+    // ───────────────────────────────────────────────────────────
+    // 6. COLLEGAMENTO REALE MQTT (RICEZIONE DA ESP32 — topic separati)
+    // ───────────────────────────────────────────────────────────
+    function setupMQTT() {
+      if (mqttClient) return;
+
+      mqttClient = mqtt.connect(MQTT_BROKER, MQTT_OPTIONS);
+
+      mqttClient.on('connect', function () {
+          console.log("✅ Connesso a HiveMQ Cloud!");
+          showToast(currentLang === 'en' ? "✅ MQTT Connected" : "✅ Connesso al Broker MQTT", "success");
+          updateMqttDebug('🟢 Connesso — in ascolto su 4 topic ESP32', 'green');
+
+          const topics = [MQTT_TOPIC_DISTANZA, MQTT_TOPIC_MOVIMENTO, MQTT_TOPIC_TEMP, MQTT_TOPIC_VENTOLA];
+          topics.forEach(t => {
+              mqttClient.subscribe(t, function (err) {
+                  if (err) updateMqttDebug('🔴 Errore subscribe ' + t + ': ' + err.message, 'red');
+                  else console.log("✅ Iscritto al topic:", t);
+              });
+          });
+      });
+
+      mqttClient.on('message', function (topic, message) {
+          const raw = message.toString().trim();
+          console.log("📩 MQTT [" + topic + "]:", raw);
+          updateMqttDebug('📩 [<b>' + topic.split('/')[1] + '</b>]: <code style="background:rgba(0,0,0,0.2);padding:1px 5px;border-radius:3px">' + raw + '</code>', 'green');
+
+          // ── Temperatura ──
+          if (topic === MQTT_TOPIC_TEMP) {
+              const t = parseFloat(raw);
+              if (!isNaN(t)) {
+                  const sTemp = DB.sensori.find(s => s.tipo === 'temperatura');
+                  if (sTemp) { sTemp.valore = t; sTemp.stato = 'online'; }
+
+                  // Ventola automatica: aggiorna display se il topic ventola non è arrivato ancora
+                  const ventolaAccesa = t > 25.0;
+                  aggiornaDisplayVentola(ventolaAccesa);
+
+                  const safeData = buildSafeData();
+                  logDatiArduinoReali(safeData);
+                  checkThresholds(safeData);
+                  renderSensors(); renderKPIs();
+              }
+          }
+
+          // ── Ventola ON/OFF ──
+          else if (topic === MQTT_TOPIC_VENTOLA) {
+              const ventolaAccesa = raw.toUpperCase() === 'ON';
+              aggiornaDisplayVentola(ventolaAccesa);
+          }
+
+          // ── Distanza (cm) ──
+          else if (topic === MQTT_TOPIC_DISTANZA) {
+              const d = parseFloat(raw);
+              if (!isNaN(d)) {
+                  const sDist = DB.sensori.find(s => s.tipo === 'distanza');
+                  if (sDist) { sDist.valore = d; sDist.stato = 'online'; }
+                  renderSensors();
+              }
+          }
+
+          // ── Movimento PIR (ALLERTA/QUIETE) ──
+          else if (topic === MQTT_TOPIC_MOVIMENTO) {
+              const isAllerta = raw.toUpperCase() === 'ALLERTA';
+              const sPir = DB.sensori.find(s => s.tipo === 'movimento');
+              if (sPir) { sPir.valore = isAllerta ? 'ALLERTA' : 'QUIETE'; sPir.stato = 'online'; }
+
+              // Aggiorna KPI movimento
+              const kpiMov = document.getElementById('kpi-movimento-val');
+              if (kpiMov) {
+                  kpiMov.style.color = isAllerta ? 'var(--accent-red)' : 'var(--accent-green)';
+                  kpiMov.innerText = isAllerta ? '🚨 ALLERTA' : '🟢 QUIETE';
+              }
+
+              if (isAllerta) {
+                  showToast(currentLang === 'en' ? '🚨 Motion Detected!' : '🚨 Movimento Rilevato!', 'danger');
+                  createAlertIfNotExists('movimento', 'danger', 'alert_msg_movimento', 'Movimento rilevato dal sensore PIR!');
+              }
+              renderSensors();
+          }
+      });
+
+      mqttClient.on('error', function (error) {
+          console.error("❌ Errore MQTT:", error);
+          updateMqttDebug('🔴 Errore: ' + error.message, 'red');
+          DB.sensori.forEach(s => s.stato = 'offline');
+          renderSensors();
+      });
+
+      mqttClient.on('reconnect', function () {
+          updateMqttDebug('🟡 Riconnessione in corso...', 'orange');
+      });
+
+      mqttClient.on('offline', function () {
+          updateMqttDebug('🔴 Broker non raggiungibile', 'red');
+      });
+    }
+
+    function toggleVentolaManuale(accendi) {
+        if (mqttClient && mqttClient.connected) {
+            const comando = accendi ? 'ON' : 'OFF';
+            mqttClient.publish(MQTT_TOPIC_FAN_CMD, comando);
+            console.log(`🌀 Pubblicato manuale su ${MQTT_TOPIC_FAN_CMD}: ${comando}`);
+            updateMqttDebug(`🌀 Ventola manuale [${MQTT_TOPIC_FAN_CMD}]: <b>${comando}</b>`, 'green');
+            showToast(accendi
+                ? (currentLang === 'en' ? '🌀 Fan forced ON manually' : '🌀 Ventola forzata ON manualmente')
+                : (currentLang === 'en' ? '⏸ Fan OFF — auto mode restored' : '⏸ Ventola spenta — ripristino automatico'),
+                accendi ? 'success' : 'info');
+        } else {
+            showToast(currentLang === 'en' ? '⚠️ MQTT not connected' : '⚠️ MQTT non connesso', 'warning');
+            // Ripristina toggle se non connesso
+            const tog = document.getElementById('ventola-manual-toggle');
+            if (tog) tog.checked = !accendi;
+        }
+
+        // Aggiorna badge modalità e barra info
+        const badge   = document.getElementById('ventola-mode-badge');
+        const infoBar = document.getElementById('ventola-info-bar');
+        const label   = document.getElementById('ventola-toggle-label');
+        if (badge) {
+            badge.textContent = accendi ? '✋ MANUALE ON' : '🤖 AUTO';
+            badge.style.background   = accendi ? 'rgba(79,209,197,0.15)' : 'rgba(99,179,237,0.15)';
+            badge.style.color        = accendi ? 'var(--accent-cyan)'    : 'var(--accent-blue)';
+            badge.style.borderColor  = accendi ? 'rgba(79,209,197,0.4)'  : 'rgba(99,179,237,0.3)';
+        }
+        if (infoBar) {
+            infoBar.innerHTML = accendi
+                ? '⚡ <b>Modalità manuale:</b> ventola forzata ON. Il controllo automatico (T > 25°C) è sospeso.'
+                : 'ℹ️ <b>Modalità automatica:</b> la ventola si attiva quando la temperatura supera 25°C. Puoi forzarla manualmente con il toggle.';
+        }
+        if (label) { label.textContent = accendi ? 'ON' : 'OFF'; label.style.color = accendi ? 'var(--accent-cyan)' : 'var(--text-muted)'; }
+
+        aggiornaDisplayVentola(accendi);
+    }
+
+    function aggiornaDisplayVentola(ventolaAccesa) {
+        // Sincronizza il toggle manuale con lo stato ricevuto dall'ESP32
+        const tog = document.getElementById('ventola-manual-toggle');
+        if (tog && tog.checked !== ventolaAccesa) {
+            // Aggiorna silenziosamente solo se diverso (evita loop)
+            tog.checked = ventolaAccesa;
+            const label = document.getElementById('ventola-toggle-label');
+            if (label) { label.textContent = ventolaAccesa ? 'ON' : 'OFF'; label.style.color = ventolaAccesa ? 'var(--accent-cyan)' : 'var(--text-muted)'; }
+        }
+        const fanCard = document.getElementById('ventilatore-stato');
+        if (fanCard) {
+            fanCard.innerHTML = ventolaAccesa
+                ? `<span style="color:var(--accent-cyan);font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;">🌀 ON</span><div style="font-size:12px;color:var(--accent-cyan);margin-top:4px;">Attivo automaticamente (T > 25°C)</div>`
+                : `<span style="color:var(--text-muted);font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;">⏸ OFF</span><div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Spento (T ≤ 25°C)</div>`;
+            fanCard.closest('.device-item').style.borderLeft = ventolaAccesa ? '3px solid var(--accent-cyan)' : '3px solid var(--border)';
+        }
+        const kpiVentola = document.getElementById('kpi-ventola-val');
+        if (kpiVentola) {
+            kpiVentola.style.color = ventolaAccesa ? 'var(--accent-cyan)' : 'var(--text-muted)';
+            kpiVentola.innerText = ventolaAccesa ? '🌀 ON' : '⏸ OFF';
+        }
+    }
+
+    // Costruisce un oggetto safeData dai sensori attuali nel DB
+    function buildSafeData() {
+        const sTemp = DB.sensori.find(s => s.tipo === 'temperatura');
+        const sUmid = DB.sensori.find(s => s.tipo === 'umidità');
+        const sLum  = DB.sensori.find(s => s.tipo === 'luminosità');
+        const sAria = DB.sensori.find(s => s.tipo === 'qualita_aria');
+        return {
+            temperatura:  sTemp?.valore  ?? 0,
+            umidita:      sUmid?.valore  ?? 0,
+            luminosita:   sLum?.valore   ?? 0,
+            qualita_aria: sAria?.valore  ?? 0
+        };
+    }
+    function createAlertIfNotExists(sensorType, severity, msgKey, msgFallback) {
+        // Verifica se c'è già una notifica NON letta per questo tipo di allarme, per evitare spam
+        const exists = DB.alerts.find(a => a.sensore_tipo === sensorType && !a.letto);
+        if (!exists) {
+            DB.alerts.unshift({
+                id: 'alert_' + Date.now(),
+                tipo: severity,
+                sensore_tipo: sensorType,
+                messaggio: msgFallback, 
+                messaggio_key: msgKey,
+                timestamp: new Date().toISOString(),
+                letto: false
+            });
+            if (DB.alerts.length > 50) DB.alerts.pop(); // Limite massimo notifiche
+            localStorage.setItem('smarthome_alerts', JSON.stringify(DB.alerts));
+            renderAlerts();
+            showToast(getT(msgKey) || msgFallback, severity);
+        }
+    }
+
+    function checkThresholds(data) {
+        // Soglie allineate al codice ESP32 aggiornato
+        if (data.temperatura > 45) createAlertIfNotExists('temperatura', 'danger', 'alert_msg_temp', `Temperatura elevata rilevata (${data.temperatura.toFixed(1)}°C)`);
+        if (data.umidita > 70) createAlertIfNotExists('umidita', 'warning', 'alert_msg_umidita', `Umidità eccessiva rilevata (${data.umidita.toFixed(1)}%)`);
+        if (data.luminosita > 98) createAlertIfNotExists('luminosita', 'info', 'alert_msg_lum', `Luminosità molto alta (${data.luminosita.toFixed(1)}%)`);
+        if (data.qualita_aria > 1000) createAlertIfNotExists('qualita_aria', 'danger', 'alert_msg_aria', `Fumo/Gas rilevato! (${data.qualita_aria} PPM)`);
+    }
+
+    function calcolaConsumiDinamici() {
+        let now = Date.now();
+        let elapsedSec = (now - ultimoCalcoloTime) / 1000;
+        ultimoCalcoloTime = now;
+
+        let wattAttuali = 0;
+        DB.dispositivi.luci.forEach(l => { if(l.stato) wattAttuali += l.consumo_w; });
+
+        // Formula: kWh = (Watt / 1000) * Ore
+        // Per scopo didattico (UDA STEM) usiamo un moltiplicatore visivo x600
+        // Così durante la presentazione si vede il consumo crescere realmente
+        let deltaKwh = (wattAttuali / 1000) * (elapsedSec / 3600) * 600;
+        accumuloKwhOggi += deltaKwh;
+
+        // Aggiorna l'ultimo giorno della settimana (indice 6 = Oggi) nel grafico
+        DB.storico_sensori.energia[6] = parseFloat(accumuloKwhOggi.toFixed(3));
+
+        if(charts.energia) {
+            charts.energia.update('none'); // Update fluido senza animazioni pesanti
+        }
+        
+        // Se l'utente si trova in Home, aggiorniamo il KPI dei kWh a schermo
+        if(document.getElementById('view-home').classList.contains('active')) {
+            renderKPIs();
+        }
+    }
+
+    function logDatiArduinoReali(data) {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString(currentLang==='en'?'en-US':'it-IT', {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+        const sDist = DB.sensori.find(s => s.tipo === 'distanza');
+        const sPir  = DB.sensori.find(s => s.tipo === 'movimento');
+        const distVal = sDist ? parseFloat(sDist.valore).toFixed(1) : '--';
+        const pirVal  = sPir  ? sPir.valore : '--';
+
+        DB.storico_sensori.ore.push(timeStr);
+        DB.storico_sensori.soggiorno.push(data.temperatura);
+        DB.storico_sensori.bagno_umid.push(data.umidita);
+
+        if (DB.storico_sensori.camera.length < DB.storico_sensori.ore.length) {
+             const offset = (Math.random() * 0.6) - 0.3; // ±0.3°C rispetto al sensore reale
+             DB.storico_sensori.camera.push(parseFloat((data.temperatura + offset).toFixed(1)));
+        }
+
+        if(DB.storico_sensori.ore.length > 15) {
+            DB.storico_sensori.ore.shift();
+            DB.storico_sensori.soggiorno.shift();
+            DB.storico_sensori.bagno_umid.shift();
+            DB.storico_sensori.camera.shift();
+        }
+
+        // ── Salva nuova riga nella tabella live persistente ──
+        tabellaRighe.unshift({ timeStr, temperatura: data.temperatura, umidita: data.umidita, luminosita: data.luminosita, qualita_aria: data.qualita_aria, distanza: distVal, movimento: pirVal });
+        if (tabellaRighe.length > 15) tabellaRighe.length = 15;
+        salvaTabellaDati();
+        salvaStoricoSensori();
+
+        // ── Campionamento orario per storico 12h ──
+        campionaOraSeNecessario(data);
+
+        if(charts.temp) {
+            charts.temp.data.labels = DB.storico_sensori.ore;
+            charts.temp.data.datasets[0].data = DB.storico_sensori.soggiorno;
+            charts.temp.data.datasets[1].data = DB.storico_sensori.camera;
+            charts.temp.update('none'); 
+        }
+        if(charts.umid) {
+            charts.umid.data.labels = DB.storico_sensori.ore;
+            charts.umid.data.datasets[0].data = DB.storico_sensori.bagno_umid;
+            charts.umid.update('none');
+        }
+
+        const tbody = document.getElementById('live-data-table');
+        if(tbody) {
+            const tr = document.createElement('tr');
+            const movColor = pirVal === 'ALLERTA' ? 'var(--accent-red)' : 'var(--accent-green)';
+            tr.innerHTML = `
+              <td><span style="background:var(--bg-card-hover); padding:4px 8px; border-radius:4px; font-family:monospace; font-size:12px;">${timeStr}</span></td>
+              <td style="color: var(--accent-blue);">${data.temperatura.toFixed(1)} °C</td>
+              <td style="color: var(--accent-cyan);">${data.umidita.toFixed(1)} %</td>
+              <td style="color: var(--accent-yellow);">${data.luminosita.toFixed(1)} %</td>
+              <td style="color: var(--accent-green);">${data.qualita_aria} PPM</td>
+              <td style="color: var(--accent-purple);">${distVal} cm</td>
+              <td style="color: ${movColor}; font-weight:600;">${pirVal}</td>
+            `;
+            tbody.prepend(tr); 
+            if(tbody.children.length > 15) tbody.removeChild(tbody.lastChild);
+        }
+    }
+
+    function automationEngine() {
+      DB.automazioni.forEach(auto => {
+        if (!auto.attiva) return;
+        
+        if (auto.id === 'auto_001') {
+          const luceEsterna = DB.sensori.find(s => s.tipo === 'luminosità');
+          const luceSoggiorno = DB.dispositivi.luci.find(l => l.id === 'luce_001');
+          
+          if (luceEsterna && luceEsterna.valore > 98 && luceSoggiorno && luceSoggiorno.stato) {
+            luceSoggiorno.stato = false;
+            const msg = currentLang === 'en' ? `Automation executed: Living Room Light turned off` : `Automazione eseguita: Luce Soggiorno spenta per risparmio`;
+            showToast(msg, `info`);
+            renderDevices(); renderKPIs();
+          }
+        }
+      });
+    }
+
+    // 7. CHART.JS
+    function initCharts() {
+      Chart.defaults.color = document.documentElement.getAttribute('data-theme') === 'light' ? '#64748b' : '#94a3b8';
+      Chart.defaults.font.family = "'Space Grotesk', sans-serif";
+      
+      const ctxT = document.getElementById('tempChart');
+      if(ctxT) charts.temp = new Chart(ctxT, {
+        type: 'line',
+        data: {
+          labels: DB.storico_sensori.ore,
+          datasets: [
+            { label: getT('chart_label_sogg'), data: DB.storico_sensori.soggiorno, borderColor: '#fc8181', backgroundColor: 'rgba(252, 129, 129, 0.1)', fill: true, tension: 0.4 },
+            { label: getT('chart_label_cam'), data: DB.storico_sensori.camera, borderColor: '#63b3ed', tension: 0.4 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const ctxU = document.getElementById('umiditaChart');
+      if(ctxU) charts.umid = new Chart(ctxU, {
+        type: 'bar',
+        data: { labels: DB.storico_sensori.ore, datasets: [{ label: getT('chart_label_umid'), data: DB.storico_sensori.bagno_umid, backgroundColor: '#4fd1c5', borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const ctxE = document.getElementById('energiaChart');
+      if(ctxE) charts.energia = new Chart(ctxE, {
+        type: 'bar',
+        data: { labels: currentLang === 'en' ? ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] : ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'], datasets: [{ label: getT('chart_label_ene'), data: DB.storico_sensori.energia, backgroundColor: '#b794f4', borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function translateCharts() {
+      if(charts.temp) {
+          charts.temp.data.datasets[0].label = getT('chart_label_sogg');
+          charts.temp.data.datasets[1].label = getT('chart_label_cam');
+          charts.temp.update();
+      }
+      if(charts.umid) {
+          charts.umid.data.datasets[0].label = getT('chart_label_umid');
+          charts.umid.update();
+      }
+      if(charts.energia) {
+          charts.energia.data.datasets[0].label = getT('chart_label_ene');
+          charts.energia.data.labels = currentLang === 'en' ? ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] : ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
+          charts.energia.update();
+      }
+    }
+
+
+    function updateMqttDebug(msg, color) {
+        let panel = document.getElementById('mqtt-debug-panel');
+        const isMobile = window.innerWidth <= 768;
+        // Su mobile: sopra la bottom nav (68px) + margine; su desktop: bottom-left classico
+        const bottomPos = isMobile ? '68px' : '10px';
+        const leftPos   = isMobile ? '8px'  : '10px';
+        const rightPos  = isMobile ? '8px'  : 'auto';
+        const maxW      = isMobile ? 'calc(100vw - 16px)' : '420px';
+        const padStyle  = isMobile ? '5px 10px' : '7px 12px';
+        const fSize     = isMobile ? '10px' : '11px';
+
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'mqtt-debug-panel';
+            document.body.appendChild(panel);
+
+            // Rendi collassabile toccando il titolo
+            panel.addEventListener('click', function() {
+                const msgEl = document.getElementById('mqtt-debug-msg');
+                if (msgEl) {
+                    const hidden = msgEl.style.display === 'none';
+                    msgEl.style.display = hidden ? 'block' : 'none';
+                    panel.querySelector('#mqtt-debug-label').textContent = hidden ? '🔌 MQTT Status ▾' : '🔌 MQTT ▸';
+                }
+            });
+        }
+
+        panel.style.cssText = `position:fixed;bottom:${bottomPos};left:${leftPos};right:${rightPos};z-index:9998;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:${padStyle};font-size:${fSize};font-family:monospace;max-width:${maxW};box-shadow:0 2px 8px rgba(0,0,0,0.3);cursor:pointer;`;
+
+        if (!document.getElementById('mqtt-debug-msg')) {
+            panel.innerHTML = '<div id="mqtt-debug-label" style="font-size:9px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">🔌 MQTT Status ▾</div><div id="mqtt-debug-msg">🟡 Connessione in corso...</div>';
+        }
+
+        const msgEl = document.getElementById('mqtt-debug-msg');
+        if (msgEl) {
+            msgEl.style.color = color === 'green' ? 'var(--accent-green)' : (color === 'red' ? 'var(--accent-red)' : 'var(--accent-yellow)');
+            msgEl.innerHTML = msg;
+            msgEl.style.fontSize = isMobile ? '10px' : '11px';
+            msgEl.style.whiteSpace = 'nowrap';
+            msgEl.style.overflow = 'hidden';
+            msgEl.style.textOverflow = 'ellipsis';
+            msgEl.style.maxWidth = '100%';
+        }
+    }
+
+    window.onload = init;
+ 
+    // ═══════════════════════════════════════════════════════
+    // ── PWA: SERVICE WORKER REGISTRATION + INSTALL PROMPT ──
+    // ═══════════════════════════════════════════════════════
+    let deferredInstallPrompt = null;
+ 
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        // Mostra un toast con pulsante per installare l'app
+        setTimeout(() => {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.borderLeft = '4px solid var(--accent-blue)';
+            toast.style.cursor = 'pointer';
+            toast.style.pointerEvents = 'auto';
+            toast.innerHTML = `📲 <strong>Installa SmartHome</strong> come app sul tuo dispositivo! <span style="color:var(--accent-blue); font-weight:bold;">[Tocca qui]</span>`;
+            toast.onclick = async () => {
+                if (deferredInstallPrompt) {
+                    deferredInstallPrompt.prompt();
+                    const { outcome } = await deferredInstallPrompt.userChoice;
+                    if (outcome === 'accepted') showToast('✅ App installata con successo!', 'success');
+                    deferredInstallPrompt = null;
+                    toast.remove();
+                }
+            };
+            container.appendChild(toast);
+        }, 3000);
+    });
+ 
+    if ('serviceWorker' in navigator) {
+        const swCode = `
+const CACHE = 'smarthome-v1';
+const ASSETS = [location.pathname];
+self.addEventListener('install', e => {
+    e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+    self.skipWaiting();
+});
+self.addEventListener('activate', e => {
+    e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
+    self.clients.claim();
+});
+self.addEventListener('fetch', e => {
+    if (e.request.url.includes('mqtt') || e.request.url.includes('api.')) return;
+    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match(e.request))));
+});
+        `;
+        const blob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).catch(err => console.log('SW:', err));
+    }
+  </script>
+</body>
+</html>
